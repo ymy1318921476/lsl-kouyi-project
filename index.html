@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中英口译工具</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { max-width: 700px; margin: 50px auto; padding: 0 20px; background: #f5f5f5; }
+        .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 15px rgba(0,0,0,0.08); }
+        h2 { text-align: center; margin-bottom: 20px; color: #333; }
+        textarea { width: 100%; height: 120px; padding: 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 12px; resize: none; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        button { flex: 1; padding: 12px; font-size: 15px; border: none; border-radius: 8px; background: #1a73e8; color: white; cursor: pointer; }
+        button.gray { background: #5f6368; }
+        .result { padding: 15px; background: #f8f9fa; border-radius: 8px; min-height: 80px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>简易中英口译工具</h2>
+        <textarea id="inputText" placeholder="请输入要翻译的内容..."></textarea>
+
+        <div class="btn-group">
+            <button onclick="translate('zh','en')">中文 → 英文</button>
+            <button onclick="translate('en','zh')">英文 → 中文</button>
+            <button class="gray" onclick="copyResult()">复制结果</button>
+        </div>
+
+        <div class="result" id="result">翻译结果将显示在这里...</div>
+    </div>
+
+    <script>
+        // 👇 只改这里！把你的API Key填进引号里，其他内容别动
+        const API_KEY = "这里填你的API Key";
+
+        async function translate(from, to) {
+            const text = document.getElementById("inputText").value.trim();
+            // 没输入内容会弹提示，先确认按钮能不能触发这一步
+            if (!text) return alert("请输入要翻译的内容");
+
+            const resultBox = document.getElementById("result");
+            resultBox.innerText = "翻译中...";
+
+            try {
+                const res = await fetch(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: `把以下内容从${from}翻译成${to}，只输出翻译结果，不要额外解释：\n${text}` }] }]
+                        })
+                    }
+                );
+
+                const data = await res.json();
+                if (data.candidates && data.candidates[0]) {
+                    resultBox.innerText = data.candidates[0].content.parts[0].text;
+                } else {
+                    resultBox.innerText = "翻译失败，请检查API Key是否正确";
+                }
+            } catch (e) {
+                // 出错会把原因显示在结果框里，方便排查
+                resultBox.innerText = "出错了：" + e.toString();
+            }
+        }
+
+        function copyResult() {
+            const text = document.getElementById("result").innerText;
+            navigator.clipboard.writeText(text).then(() => alert("已复制结果"));
+        }
+    </script>
+</body>
+</html>
